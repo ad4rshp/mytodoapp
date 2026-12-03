@@ -89,9 +89,11 @@ def login_view_func(request):
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
-            login(request, form.get_user())
-            messages.success(request, f'Signed in as {form.get_user().username}.')
-            return redirect('todo_list')
+            user = form.get_user()
+            if user is not None:
+                login(request, user)
+                messages.success(request, f'Signed in as {user.username}.')
+                return redirect('todo_list')
         return render(request, 'login.html', {'form': form})
 
     return render(request, 'login.html', {'form': AuthenticationForm()})
