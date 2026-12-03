@@ -1,147 +1,95 @@
-Todo App (Django App)
-This repository contains the todos Django application, designed to be integrated into an existing or new Django project. It provides a modern, responsive Todo application with vibrant gradient backgrounds and full light/dark theme support.
+# MyTodoApp
 
-✨ Features
-Task Management: Create, read, update, and delete (CRUD) tasks.
+A full-stack Django task management web application with session authentication, per-user JSON API endpoints, and a Liquid Glass UI built with a restrained 3-color light/dark palette.
 
-Task Status: Mark tasks as "In Progress," "Complete," or "On Hold."
+## Features
 
-Responsive Design: Optimized for seamless experience across desktop, tablet, and mobile devices.
+- **Task CRUD**: Create, view, edit, and delete tasks with optional due dates and automatic `complete_date` tracking.
+- **Status Workflow**: Cycle tasks between `In progress`, `On hold`, and `Complete` directly from each card or via the edit modal.
+- **Filtering, Search & Sorting**:
+  - Custom animated dropdowns to filter by status (`All`, `In progress`, `On hold`, `Completed`) with live counts.
+  - Sort by newest first, due soonest, or status.
+  - Instant client-side search (`/` shortcut).
+- **Progress Tracking**: Live completion summary bar (`X of Y tasks completed`) and overdue / due-today indicators.
+- **Authentication & Security**:
+  - Session-based sign up, sign in, and `POST`-only sign out.
+  - CSRF protection enabled across all forms and API endpoints.
+  - Per-user object-level authorization (`401` JSON for unauthenticated API calls, `404` for unauthorized task access).
+  - XSS-safe DOM rendering (`textContent`).
+- **UI & Accessibility**:
+  - Frosted Liquid Glass surfaces over subtle background vector illustrations.
+  - Strict 3-color light and dark themes with persistent `localStorage` preference.
+  - Skeleton loading states, empty/error recovery states, 2-step delete confirmation, and keyboard shortcuts (`n` for new task, `/` for search, `Escape` to close modals).
 
-Dynamic Theming: Toggle between beautiful light and dark modes with persistent preference.
+## Tech Stack
 
-Vibrant Gradients: Stylish gradient backgrounds for an engaging user interface.
+- **Backend**: Python 3.11+, Django 5.2, SQLite
+- **Frontend**: Django Templates, Tailwind CSS (CDN), Vanilla JavaScript, Custom Inline SVGs
 
-User Authentication: Secure user registration and login/logout functionality.
+## Setup
 
-Real-time Messages: Instant feedback for actions like saving or deleting tasks.
+### 1. Clone the repository
 
-💻 Technologies Used
-Backend:
+```bash
+git clone https://github.com/ad4rshp/mytodoapp.git
+cd mytodoapp
+```
 
-Python
+### 2. Create a virtual environment and install dependencies
 
-Django (Web Framework)
+```bash
+python -m venv .venv
+```
 
-Django REST Framework (for API)
+Activate the environment:
+- **Windows (PowerShell)**:
+  ```powershell
+  .\.venv\Scripts\Activate.ps1
+  ```
+- **macOS / Linux**:
+  ```bash
+  source .venv/bin/activate
+  ```
 
-Frontend:
+Install requirements:
 
-HTML5
+```bash
+pip install -r requirements.txt
+```
 
-Tailwind CSS (for styling, via CDN)
+### 3. Configure environment variables (optional for local dev)
 
-JavaScript (Vanilla JS for interactivity)
+`mytodoapp/settings.py` reads the following environment variables with local development defaults:
+- `DJANGO_SECRET_KEY`
+- `DJANGO_DEBUG` (`True` by default)
+- `DJANGO_ALLOWED_HOSTS` (`localhost,127.0.0.1` by default, comma-separated)
 
-Font Awesome (for icons)
+### 4. Run migrations and start the server
 
-🚀 Setup Instructions
-Follow these steps to integrate the todos app into your Django project and get it running on your local machine.
-
-Prerequisites
-Before you begin, ensure you have the following installed:
-
-Python 3.8+
-
-pip (Python package installer, usually comes with Python)
-
-Git
-
-1. Create a New Django Project (or use an existing one)
-If you don't have an existing Django project, create one:
-
-# Create a new Django project
-django-admin startproject myproject
-cd myproject
-
-2. Set up Virtual Environment and Install Dependencies
-It's highly recommended to use a virtual environment:
-
-# Create a virtual environment
-python -m venv venv
-
-# Activate the virtual environment
-# On Windows:
-.\venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-
-# Install Django and Django REST Framework
-pip install django djangorestframework
-
-3. Integrate the todos App
-Copy the todos directory:
-Place the entire todos directory (from this repository) into the root of your Django project (e.g., myproject/todos/).
-
-Add todos and rest_framework to INSTALLED_APPS:
-Open myproject/myproject/settings.py and add 'todos' and 'rest_framework' to your INSTALLED_APPS list:
-
-# myproject/myproject/settings.py
-
-INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    'rest_framework', # Add this line
-    'todos',          # Add this line
-]
-
-Include todos URLs:
-Open myproject/myproject/urls.py and include the todos app's URLs:
-
-# myproject/myproject/urls.py
-from django.contrib import admin
-from django.urls import path, include # Ensure 'include' is imported
-
-urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('', include('todos.urls')), # Add this line to include todos app URLs
-]
-
-4. Database Migrations and Running the Server
-From your main project directory (myproject/):
-
-# Apply database migrations for all apps, including 'todos'
-python manage.py makemigrations
+```bash
 python manage.py migrate
-
-# Create a superuser (optional, for admin panel access)
-python manage.py createsuperuser
-
-# Run the Django development server
+python manage.py createsuperuser  # optional, for /admin/
 python manage.py runserver
+```
 
-The backend server should now be running at http://127.0.0.1:8000/.
+Open `http://127.0.0.1:8000/` in your browser.
 
-5. Access the Application
-Open your web browser and navigate to:
+## Running Tests
 
-Sign Up: http://127.0.0.1:8000/signup/
+```bash
+python manage.py check
+python manage.py test
+```
 
-Login: http://127.0.0.1:8000/login/
+## Routes & API
 
-Todo App: http://127.0.0.1:8000/ (after logging in)
-
-💡 Usage
-Sign Up / Login: Create a new account or log in with existing credentials.
-
-Add Task: Click the "Add New Task" button, fill in the description and due date, then save.
-
-Edit Task: Click the pencil icon on a task card to open the edit modal.
-
-Change Status: Click the refresh icon on a task card to cycle its status (In Progress -> Complete -> On Hold).
-
-Delete Task: In the edit modal, click the "Delete Task" button.
-
-Filter Tasks: Use the sidebar menu to filter tasks by status (All, In Progress, Complete, On Hold).
-
-Toggle Theme: Use the moon/sun icon in the navigation bar to switch between light and dark themes.
-
-🤝 Contributing
-Contributions are welcome! If you have suggestions for improvements or find a bug, please open an issue or submit a pull request.
-
-📄 License
-This project is licensed under the MIT License - see the LICENSE file for details.
+| Path | Description |
+| --- | --- |
+| `/` | Task workspace (login required) |
+| `/signup/` | User registration |
+| `/login/` | User sign in |
+| `/logout/` | User sign out (`POST` only) |
+| `/api/tasks/` | `GET` list user's tasks, `POST` create task |
+| `/api/tasks/<id>/` | `GET`, `PUT`, `PATCH`, `DELETE` single task |
+| `/api/get-csrf-token/` | `GET` CSRF token |
+| `/admin/` | Django admin interface |
