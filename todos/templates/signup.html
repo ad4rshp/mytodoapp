@@ -3,205 +3,223 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Signup</title>
+    <title>Create account — Tasks</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        inter: ['Inter', 'sans-serif'],
-                    },
-                }
-            }
+        tailwind.config = { darkMode: 'class' };
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
         }
     </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <style>
+        :root {
+            --bg-canvas: #e5e3db;
+            --glass-bg: rgba(244, 242, 236, 0.64);
+            --glass-border: rgba(28, 28, 33, 0.12);
+            --glass-shadow: 0 20px 50px -15px rgba(20, 20, 25, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+            --text-primary: #1c1c21;
+            --text-muted: #55555e;
+            --border-subtle: rgba(28, 28, 33, 0.13);
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --accent-glow: rgba(37, 99, 235, 0.18);
+            --radius: 14px;
+        }
+        .dark {
+            --bg-canvas: #0b0e14;
+            --glass-bg: rgba(22, 27, 36, 0.58);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            --text-primary: #f4f4f6;
+            --text-muted: #a1a1aa;
+            --border-subtle: rgba(255, 255, 255, 0.12);
+            --accent: #3b82f6;
+            --accent-hover: #60a5fa;
+            --accent-glow: rgba(59, 130, 246, 0.22);
+        }
         body {
-            font-family: 'Inter', sans-serif;
-            transition: background-color 0.3s ease, color 0.3s ease;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            transition: background-color 300ms ease, color 300ms ease;
         }
-        .form-container {
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        .font-display { font-family: 'Fraunces', Georgia, serif; }
+        .liquid-glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px) saturate(165%);
+            -webkit-backdrop-filter: blur(24px) saturate(165%);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: var(--radius);
         }
-        .dark .form-container {
-            background-color: #374151;
-            color: #E5E7EB;
+        .ui-radius { border-radius: var(--radius); }
+        .ui-input {
+            background: color-mix(in srgb, var(--bg-canvas) 55%, transparent);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            transition: border-color 180ms ease, box-shadow 180ms ease;
         }
-        .dark input {
-            background-color: #4B5563;
-            color: #E5E7EB;
-            border-color: #6B7280;
+        .ui-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
         }
-        /* Styles for Django messages */
-        .messages {
-            list-style-type: none;
-            padding: 0;
-            margin-bottom: 1rem;
+        .btn-accent {
+            background-color: var(--accent);
+            color: #ffffff;
+            border-radius: var(--radius);
+            transition: background-color 180ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease;
         }
-        .messages li {
-            padding: 0.75rem 1rem;
-            border-radius: 0.5rem;
-            margin-bottom: 0.5rem;
-            font-size: 0.9rem;
-            text-align: center;
+        .btn-accent:hover {
+            background-color: var(--accent-hover);
+            box-shadow: 0 10px 24px -8px var(--accent-glow);
         }
-        .messages .success {
-            background-color: #d1fae5; /* green-100 */
-            color: #065f46; /* green-700 */
-            border: 1px solid #34d399; /* green-400 */
-        }
-        .messages .error {
-            background-color: #fee2e2; /* red-100 */
-            color: #991b1b; /* red-700 */
-            border: 1px solid #f87171; /* red-400 */
-        }
-        .messages .info {
-            background-color: #e0f2fe; /* blue-100 */
-            color: #0c4a6e; /* blue-700 */
-            border: 1px solid #60a5fa; /* blue-400 */
-        }
-        .dark .messages .success {
-            background-color: #065f46;
-            color: #d1fae5;
-            border-color: #34d399;
-        }
-        .dark .messages .error {
-            background-color: #991b1b;
-            color: #fee2e2;
-            border-color: #f87171;
-        }
-        .dark .messages .info {
-            background-color: #0c4a6e;
-            color: #e0f2fe;
-            border-color: #60a5fa;
-        }
+        .btn-accent:active { transform: scale(0.985); }
 
-        /* Errorlist for form-specific errors */
-        .errorlist {
-            color: #ef4444; /* Tailwind red-500 */
-            font-size: 0.875rem; /* text-sm */
-            margin-top: 0.5rem;
-            list-style-type: none;
-            padding-left: 0;
+        @keyframes floatDrift {
+            0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+            50% { transform: translate3d(0, -14px, 0) rotate(1.5deg); }
         }
-        .errorlist li {
-            margin-bottom: 0.25rem;
+        @keyframes enterSpring {
+            from { opacity: 0; transform: translateY(14px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-float { animation: floatDrift 14s ease-in-out infinite; }
+        .animate-float-delay { animation: floatDrift 18s ease-in-out -6s infinite; }
+        .animate-enter { animation: enterSpring 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
         }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200 min-h-screen flex items-center justify-center p-4">
+<body class="min-h-screen flex flex-col justify-center px-4 py-12 relative overflow-hidden">
 
-    <div class="bg-white dark:bg-gray-700 p-8 rounded-lg form-container w-full max-w-md mx-auto relative">
-        {# Theme toggle button #}
-        <div class="absolute top-4 right-4">
-            <button id="theme-toggle" class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <i class="fas fa-moon dark:hidden"></i>
-                <i class="fas fa-sun hidden dark:inline-block"></i>
+    <!-- Background vector illustrations -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+        <div class="absolute -top-32 -right-24 w-[460px] h-[460px] rounded-full blur-3xl opacity-70 animate-float" style="background: radial-gradient(circle, var(--accent-glow), transparent 70%);"></div>
+        <div class="absolute -bottom-40 -left-24 w-[520px] h-[520px] rounded-full blur-3xl opacity-60 animate-float-delay" style="background: radial-gradient(circle, var(--accent-glow), transparent 72%);"></div>
+
+        <svg class="absolute -left-12 top-12 w-[420px] h-[420px] opacity-[0.09] dark:opacity-[0.12] animate-float" viewBox="0 0 400 400" fill="none">
+            <circle cx="200" cy="200" r="145" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 8"/>
+            <rect x="145" y="135" width="110" height="130" rx="14" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M170 175 H230M170 200 H215M170 225 H224" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="235" cy="145" r="14" fill="var(--accent)"/>
+        </svg>
+    </div>
+
+    <div class="w-full max-w-sm mx-auto relative z-10 animate-enter">
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 ui-radius flex items-center justify-center text-white shadow-sm" style="background-color: var(--accent);">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-display text-2xl font-semibold tracking-tight leading-none">Create account</h1>
+                    <p class="text-xs mt-1" style="color: var(--text-muted);">Start organizing your work</p>
+                </div>
+            </div>
+
+            <button id="theme-toggle" type="button" aria-label="Toggle color theme"
+                class="p-2.5 liquid-glass hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                </svg>
+                <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="5"/>
+                    <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
             </button>
         </div>
 
-        <h2 class="text-3xl font-bold text-center text-indigo-600 dark:text-indigo-400 mb-8 mt-12">Create Your Account</h2>
-        
-        {# Display general Django Messages (success, error, info from views) #}
-        {% if messages %}
-            <ul class="messages mb-4">
-                {% for message in messages %}
-                    <li {% if message.tags %}class="{{ message.tags }}"{% endif %}>{{ message }}</li>
-                {% endfor %}
-            </ul>
-        {% endif %}
+        <div class="liquid-glass p-6">
+            {% if messages %}
+                <div class="mb-4 space-y-2" id="flash-messages">
+                    {% for message in messages %}
+                        <div class="text-xs px-3 py-2.5 ui-radius border {% if 'error' in message.tags %}bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25{% elif 'success' in message.tags %}bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25{% else %}bg-zinc-500/10 border-zinc-500/20{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
 
-        {# Display non-field errors from the form (e.g., password mismatch) #}
-        {% if form.non_field_errors %}
-            <ul class="errorlist mb-4 px-4 py-2 bg-red-100 dark:bg-red-900 rounded-md">
-                {% for error in form.non_field_errors %}
-                    <li>{{ error }}</li>
-                {% endfor %}
-            </ul>
-        {% endif %}
+            {% if form.non_field_errors %}
+                <div class="mb-4 text-xs px-3 py-2.5 ui-radius border bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25" role="alert">
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
 
-        <form method="post" action="{% url 'signup' %}">
-            {% csrf_token %}
-            
-            <div class="mb-5">
-                <label for="username" class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Username:</label>
-                <input type="text" id="username" name="username" autocomplete="username" class="shadow appearance-none border rounded w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 {% if form.username.errors %}border-red-500{% endif %}" placeholder="Choose a username" value="{{ form.username.value|default_if_none:'' }}" required>
-                {% if form.username.errors %}
-                    <ul class="errorlist">
-                        {% for error in form.username.errors %}
-                            <li>{{ error }}</li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </div>
+            <form method="post" action="{% url 'signup' %}" class="space-y-4">
+                {% csrf_token %}
 
-            {# The email field is intentionally removed as it's not handled by the default UserCreationForm #}
-            
-            <div class="mb-5">
-                <label for="password" class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Password:</label>
-                {# CORRECTED: name="password" to name="password1" to match Django's UserCreationForm #}
-                <input type="password" id="password" name="password1" autocomplete="new-password" class="shadow appearance-none border rounded w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 {% if form.password.errors %}border-red-500{% endif %}" placeholder="Create a password" required>
-                {% if form.password.errors %}
-                    <ul class="errorlist">
-                        {% for error in form.password.errors %}
-                            <li>{{ error }}</li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </div>
+                <div>
+                    <label for="id_username" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">Username</label>
+                    <input type="text" id="id_username" name="username" autocomplete="username" required
+                        value="{{ form.username.value|default_if_none:'' }}" placeholder="Choose a username"
+                        class="w-full px-3.5 py-2.5 text-sm ui-input {% if form.username.errors %}!border-rose-500{% endif %}">
+                    {% if form.username.errors %}
+                        <ul class="mt-1 text-xs text-rose-600 dark:text-rose-400 space-y-0.5">
+                            {% for error in form.username.errors %}<li>{{ error }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
 
-            <div class="mb-6">
-                <label for="password2" class="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">Confirm Password:</label>
-                <input type="password" id="password2" name="password2" autocomplete="new-password" class="shadow appearance-none border rounded w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-indigo-500 {% if form.password2.errors %}border-red-500{% endif %}" placeholder="Confirm your password" required>
-                {% if form.password2.errors %}
-                    <ul class="errorlist">
-                        {% for error in form.password2.errors %}
-                            <li>{{ error }}</li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            </div>
-            
-            <div class="flex items-center justify-between mb-6">
-                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-full transition-all duration-300 transform hover:scale-105 shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 w-full">
-                    Sign Up
+                <div>
+                    <label for="id_password1" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">Password</label>
+                    <input type="password" id="id_password1" name="password1" autocomplete="new-password" required
+                        placeholder="At least 8 characters"
+                        class="w-full px-3.5 py-2.5 text-sm ui-input {% if form.password1.errors %}!border-rose-500{% endif %}">
+                    {% if form.password1.errors %}
+                        <ul class="mt-1 text-xs text-rose-600 dark:text-rose-400 space-y-0.5">
+                            {% for error in form.password1.errors %}<li>{{ error }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label for="id_password2" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">Confirm password</label>
+                    <input type="password" id="id_password2" name="password2" autocomplete="new-password" required
+                        placeholder="Re-enter your password"
+                        class="w-full px-3.5 py-2.5 text-sm ui-input {% if form.password2.errors %}!border-rose-500{% endif %}">
+                    {% if form.password2.errors %}
+                        <ul class="mt-1 text-xs text-rose-600 dark:text-rose-400 space-y-0.5">
+                            {% for error in form.password2.errors %}<li>{{ error }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="w-full py-2.5 px-4 text-sm font-semibold btn-accent focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    Create account
                 </button>
-            </div>
-            
-            <p class="text-center text-gray-600 dark:text-gray-300 text-sm">
-                Already have an account? 
-                <a href="{% url 'login' %}" class="text-indigo-600 dark:text-indigo-400 hover:underline font-bold">Login Here</a>
-            </p>
-        </form>
+            </form>
+        </div>
+
+        <p class="mt-5 text-center text-xs" style="color: var(--text-muted);">
+            Already have an account?
+            <a href="{% url 'login' %}" class="font-semibold hover:underline" style="color: var(--accent);">Sign in</a>
+        </p>
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const themeToggleBtn = document.getElementById('theme-toggle');
-
-            // Apply theme on load
-            const currentTheme = localStorage.getItem('theme');
-            if (currentTheme === 'dark') {
-                document.documentElement.classList.add('dark');
-            }
-
-            // Theme toggle functionality
-            themeToggleBtn.addEventListener('click', () => {
-                document.documentElement.classList.toggle('dark');
-                localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-            });
-
-            // Auto-hide messages after a delay if they are present on page load
-            const messagesList = document.querySelector('.messages');
-            if (messagesList && messagesList.children.length > 0) {
-                setTimeout(() => {
-                    messagesList.style.display = 'none'; // Simple hide
-                }, 5000); // Hide after 5 seconds
-            }
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
         });
+
+        const flash = document.getElementById('flash-messages');
+        if (flash) {
+            setTimeout(() => { flash.style.display = 'none'; }, 5000);
+        }
     </script>
 </body>
 </html>

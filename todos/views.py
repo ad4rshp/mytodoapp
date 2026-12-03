@@ -1,191 +1,183 @@
-from .models import Task
-from django.shortcuts import render, redirect
-from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
-from django.contrib.auth import login, logout, authenticate
-from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
-import json
 from datetime import date
-from django.contrib.auth.models import User # Ensure User model is imported for clarity
-from django.contrib import messages
+from functools import wraps
+import json
 
-# Helper function to get the CSRF token for AJAX requests
+from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.http import HttpResponse, JsonResponse
+from django.middleware.csrf import get_token
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_http_methods, require_POST
+
+from .models import Task
+
+
+def _api_login_required(view_func):
+    """Return 401 JSON for unauthenticated API calls instead of a login redirect."""
+    @wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Authentication required.'}, status=401)
+        return view_func(request, *args, **kwargs)
+    return _wrapped
+
+
+def _parse_json_body(request):
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None, JsonResponse({'error': 'Invalid JSON payload.'}, status=400)
+    if not isinstance(data, dict):
+        return None, JsonResponse({'error': 'Expected a JSON object.'}, status=400)
+    return data, None
+
+
+def _parse_due_date(value):
+    if value is None or value == '':
+        return None, None
+    if not isinstance(value, str):
+        return None, JsonResponse({'error': 'Due date must be a YYYY-MM-DD string.'}, status=400)
+    try:
+        return date.fromisoformat(value), None
+    except ValueError:
+        return None, JsonResponse({'error': 'Invalid due date format. Expected YYYY-MM-DD.'}, status=400)
+
+
+def _serialize_task(task):
+    return {
+        'id': task.id,
+        'description': task.description,
+        'due_date': task.due_date.isoformat() if task.due_date else None,
+        'status': task.status,
+        'complete_date': task.complete_date.isoformat() if task.complete_date else None,
+    }
+
+
 def get_csrf_token(request):
-    from django.middleware.csrf import get_token
     return JsonResponse({'csrftoken': get_token(request)})
+
 
 @login_required
 def index(request):
-    """
-    Renders the main To-Do application page.
-    Requires user to be logged in.
-    """
     return render(request, 'todoapp.html')
 
-@csrf_exempt
+
 @require_http_methods(["GET", "POST"])
 def signup_view_func(request):
-    """
-    Handles user registration.
-    GET: Displays the signup form.
-    POST: Processes form submission, creates user, logs them in, and redirects.
-    """
+    if request.user.is_authenticated:
+        return redirect('todo_list')
+
     if request.method == 'POST':
         form = UserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
             login(request, user)
-            messages.success(request, 'Account created successfully! You are now logged in.')
-            return redirect('/')
-        else:
-            print("Signup Form Errors:", form.errors)
-            return render(request, 'signup.html', {'form': form})
-    else:
-        form = UserCreationForm()
+            messages.success(request, 'Account created successfully.')
+            return redirect('todo_list')
         return render(request, 'signup.html', {'form': form})
 
-@csrf_exempt
+    return render(request, 'signup.html', {'form': UserCreationForm()})
+
+
 @require_http_methods(["GET", "POST"])
 def login_view_func(request):
-    """
-    Handles user login.
-    GET: Displays the login form.
-    POST: Authenticates user and logs them in.
-    """
+    if request.user.is_authenticated:
+        return redirect('todo_list')
+
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
-            username = form.cleaned_data.get('username')
-            password = form.cleaned_data.get('password')
-            user = authenticate(request, username=username, password=password)
+            user = form.get_user()
             if user is not None:
                 login(request, user)
-                messages.success(request, f'Welcome back, {username}!')
-                return redirect('/')
-            else:
-                messages.error(request, 'Invalid username or password.')
-                print("Login Form Errors (Authentication Failed): No user found with credentials matching provided input.")
-                return render(request, 'login.html', {'form': form})
-        else:
-            print("Login Form Errors (Validation Failed):", form.errors)
-            return render(request, 'login.html', {'form': form})
-    else:
-        form = AuthenticationForm()
+                messages.success(request, f'Signed in as {user.username}.')
+                return redirect('todo_list')
         return render(request, 'login.html', {'form': form})
 
+    return render(request, 'login.html', {'form': AuthenticationForm()})
+
+
 @login_required
+@require_POST
 def custom_logout_view(request):
-    """
-    Logs out the current user and redirects to the login page.
-    """
     logout(request)
-    messages.info(request, 'You have been logged out.')
+    messages.info(request, 'You have been signed out.')
     return redirect('login')
 
-@csrf_exempt
+
+@_api_login_required
 @require_http_methods(["GET", "POST"])
-@login_required
 def tasks_api_list_create(request):
-    """
-    API endpoint for listing and creating tasks.
-    GET: Returns a list of tasks for the authenticated user.
-    Uses select_related to optimize fetching of related User data.
-    """
     if request.method == 'GET':
-        # Optimizing query: select_related fetches related 'user' object in the same query.
-        # This prevents N+1 query problem if we later access properties of 'task.user'
-        # in the loop, although for current API response, it's more for good practice/scalability.
-        tasks = Task.objects.filter(user=request.user).select_related('user').order_by('-created_at')
-        task_list = [
-            {
-                'id': task.id,
-                'description': task.description,
-                'due_date': str(task.due_date) if isinstance(task.due_date, date) else None,
-                'status': task.status,
-                'complete_date': str(task.complete_date) if isinstance(task.complete_date, date) else None
-            }
-            for task in tasks
-        ]
-        return JsonResponse(task_list, safe=False)
+        tasks = Task.objects.filter(user=request.user).order_by('-created_at')
+        return JsonResponse([_serialize_task(task) for task in tasks], safe=False)
 
-    elif request.method == 'POST':
-        data = json.loads(request.body)
-        description = data.get('description')
-        due_date_str = data.get('due_date')
-        status = data.get('status', 'in-progress')
+    data, error_response = _parse_json_body(request)
+    if error_response:
+        return error_response
 
-        due_date = date.fromisoformat(due_date_str) if due_date_str else None
+    raw_description = data.get('description')
+    if not isinstance(raw_description, str) or not raw_description.strip():
+        return JsonResponse({'error': 'Description is required.'}, status=400)
+    description = raw_description.strip()
 
-        if not description:
-            return JsonResponse({'error': 'Description is required.'}, status=400)
-        
-        task = Task.objects.create(
-            user=request.user,
-            description=description,
-            due_date=due_date,
-            status=status,
-            complete_date=date.today() if status == 'complete' else None
-        )
-        return JsonResponse({
-            'id': task.id,
-            'description': task.description,
-            'due_date': str(task.due_date) if isinstance(task.due_date, date) else None,
-            'status': task.status,
-            'complete_date': str(task.complete_date) if isinstance(task.complete_date, date) else None
-        }, status=201)
+    due_date, error_response = _parse_due_date(data.get('due_date'))
+    if error_response:
+        return error_response
 
-@csrf_exempt
+    status = data.get('status', Task.STATUS_IN_PROGRESS)
+    if status not in Task.VALID_STATUSES:
+        return JsonResponse({'error': 'Invalid task status.'}, status=400)
+
+    task = Task.objects.create(
+        user=request.user,
+        description=description,
+        due_date=due_date,
+        status=status,
+        complete_date=date.today() if status == Task.STATUS_COMPLETE else None,
+    )
+    return JsonResponse(_serialize_task(task), status=201)
+
+
+@_api_login_required
 @require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
-@login_required
 def tasks_api_retrieve_update_delete(request, pk):
-    """
-    API endpoint for retrieving, updating, and deleting a single task.
-    Ensures that only tasks owned by the authenticated user can be accessed.
-    """
     task = Task.objects.filter(pk=pk, user=request.user).first()
-
     if not task:
-        return JsonResponse({'error': 'Task not found or not authorized'}, status=404)
+        return JsonResponse({'error': 'Task not found.'}, status=404)
 
     if request.method == 'GET':
-        return JsonResponse({
-            'id': task.id,
-            'description': task.description,
-            'due_date': str(task.due_date) if isinstance(task.due_date, date) else None,
-            'status': task.status,
-            'complete_date': str(task.complete_date) if isinstance(task.complete_date, date) else None
-        })
-    
-    elif request.method in ['PUT', 'PATCH']:
-        data = json.loads(request.body)
-        
-        new_description = data.get('description')
-        if new_description is not None:
-            task.description = new_description
+        return JsonResponse(_serialize_task(task))
 
-        new_due_date_str = data.get('due_date')
-        if new_due_date_str is not None:
-            task.due_date = date.fromisoformat(new_due_date_str) if new_due_date_str else None
+    if request.method == 'DELETE':
+        task.delete()
+        return HttpResponse(status=204)
 
-        new_status = data.get('status', task.status)
+    data, error_response = _parse_json_body(request)
+    if error_response:
+        return error_response
+
+    if 'description' in data:
+        new_description = data['description']
+        if not isinstance(new_description, str) or not new_description.strip():
+            return JsonResponse({'error': 'Description cannot be empty.'}, status=400)
+        task.description = new_description.strip()
+
+    if 'due_date' in data:
+        due_date, error_response = _parse_due_date(data['due_date'])
+        if error_response:
+            return error_response
+        task.due_date = due_date
+
+    if 'status' in data:
+        new_status = data['status']
+        if new_status not in Task.VALID_STATUSES:
+            return JsonResponse({'error': 'Invalid task status.'}, status=400)
         if new_status != task.status:
             task.status = new_status
-            if new_status == 'complete':
-                task.complete_date = date.today()
-            else:
-                task.complete_date = None
+            task.complete_date = date.today() if new_status == Task.STATUS_COMPLETE else None
 
-        task.save()
-        return JsonResponse({
-            'id': task.id,
-            'description': task.description,
-            'due_date': str(task.due_date) if isinstance(task.due_date, date) else None,
-            'status': task.status,
-            'complete_date': str(task.complete_date) if isinstance(task.complete_date, date) else None
-        })
-
-    elif request.method == 'DELETE':
-        task.delete()
-        return JsonResponse({'message': 'Task deleted successfully'}, status=204)
+    task.save()
+    return JsonResponse(_serialize_task(task))

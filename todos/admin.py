@@ -1,8 +1,8 @@
-from django.contrib import admin
-from .models import Task # Import your Task model
-from django.contrib.auth.models import User # Import User model if needed for display
-from django.db.models import F # For more advanced filtering/ordering if needed
 from datetime import date
+
+from django.contrib import admin
+
+from .models import Task
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):

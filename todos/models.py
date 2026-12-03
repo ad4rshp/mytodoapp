@@ -1,19 +1,34 @@
+from django.contrib.auth.models import User
 from django.db import models
-from django.contrib.auth.models import User # Import the User model
-from datetime import date
+
 
 class Task(models.Model):
-    # Foreign Key to link tasks to users
-    # on_delete=models.CASCADE means if a User is deleted, all their tasks are also deleted.
+    STATUS_IN_PROGRESS = 'in-progress'
+    STATUS_COMPLETE = 'complete'
+    STATUS_ON_HOLD = 'on-hold'
+
+    STATUS_CHOICES = [
+        (STATUS_IN_PROGRESS, 'In Progress'),
+        (STATUS_COMPLETE, 'Complete'),
+        (STATUS_ON_HOLD, 'On Hold'),
+    ]
+    VALID_STATUSES = {choice[0] for choice in STATUS_CHOICES}
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tasks')
-    
     description = models.TextField()
-    due_date = models.DateField(null=True, blank=True) # THIS IS CRUCIAL: Must allow null/blank
-    status = models.CharField(max_length=20, default='in-progress')
+    due_date = models.DateField(null=True, blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_IN_PROGRESS,
+    )
     complete_date = models.DateField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True) # Corrected syntax here
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
 
     def __str__(self):
         return f"{self.user.username}'s Task: {self.description[:50]}"
