@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasks</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        };
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <a href="{% url 'todo_list' %}" class="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">Tasks</a>
+                <span class="text-slate-300 dark:text-slate-700">/</span>
+                <span class="text-sm text-slate-500 dark:text-slate-400 truncate">{{ request.user.username }}</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="theme-toggle" type="button" aria-label="Toggle color theme"
+                    class="p-2 rounded-md border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <svg class="w-4 h-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                    </svg>
+                    <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="5"/>
+                        <path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                    </svg>
+                </button>
+
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit"
+                        class="px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors">
+                        Sign out
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {% if messages %}
+            <div class="mb-4 space-y-2" id="flash-messages">
+                {% for message in messages %}
+                    <div class="text-sm px-3 py-2 rounded-md border {% if 'error' in message.tags %}bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-900{% elif 'success' in message.tags %}bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-900{% else %}bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div id="toast-banner" class="hidden mb-4 text-sm px-3 py-2 rounded-md border" role="status" aria-live="polite"></div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter tasks by status">
+                <button type="button" class="filter-btn px-3 py-1.5 text-sm font-medium rounded-md transition-colors" data-status="all">
+                    All <span class="count text-xs opacity-70 ml-1">0</span>
+                </button>
+                <button type="button" class="filter-btn px-3 py-1.5 text-sm font-medium rounded-md transition-colors" data-status="in-progress">
+                    In progress <span class="count text-xs opacity-70 ml-1">0</span>
+                </button>
+                <button type="button" class="filter-btn px-3 py-1.5 text-sm font-medium rounded-md transition-colors" data-status="on-hold">
+                    On hold <span class="count text-xs opacity-70 ml-1">0</span>
+                </button>
+                <button type="button" class="filter-btn px-3 py-1.5 text-sm font-medium rounded-md transition-colors" data-status="complete">
+                    Completed <span class="count text-xs opacity-70 ml-1">0</span>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <input id="search-input" type="search" placeholder="Filter tasks..."
+                    aria-label="Filter tasks by description"
+                    class="w-full sm:w-48 px-3 py-1.5 text-sm rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button id="add-task-button" type="button"
+                    class="shrink-0 px-3.5 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors">
+                    + New task
+                </button>
+            </div>
+        </div>
+
+        <div id="task-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </main>
+
+    <div id="task-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg w-full max-w-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="modal-title" class="text-base font-semibold text-slate-900 dark:text-slate-100">New task</h2>
+                <button id="close-modal-x" type="button" aria-label="Close modal"
+                    class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="task-form" class="space-y-4">
+                <div>
+                    <label for="task-description" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Description</label>
+                    <textarea id="task-description" rows="3" required placeholder="What needs to be done?"
+                        class="w-full px-3 py-2 text-sm rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="due-date" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Due date</label>
+                        <input type="date" id="due-date"
+                            class="w-full px-3 py-2 text-sm rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div id="status-field-group" class="hidden">
+                        <label for="task-status" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Status</label>
+                        <select id="task-status"
+                            class="w-full px-3 py-2 text-sm rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="in-progress">In progress</option>
+                            <option value="on-hold">On hold</option>
+                            <option value="complete">Completed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" id="delete-task-button"
+                        class="hidden px-3 py-1.5 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-md focus:outline-none focus:ring-2 focus:ring-rose-500">
+                        Delete
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" id="cancel-task-button"
+                            class="px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            Cancel
+                        </button>
+                        <button type="submit" id="save-task-button"
+                            class="px-4 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50">
+                            Save
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const getById = (id) => document.getElementById(id);
+
+            const themeToggleBtn = getById('theme-toggle');
+            const addTaskButton = getById('add-task-button');
+            const taskModal = getById('task-modal');
+            const closeModalX = getById('close-modal-x');
+            const cancelTaskButton = getById('cancel-task-button');
+            const taskForm = getById('task-form');
+            const taskDescriptionInput = getById('task-description');
+            const dueDateInput = getById('due-date');
+            const taskStatusSelect = getById('task-status');
+            const statusFieldGroup = getById('status-field-group');
+            const modalTitle = getById('modal-title');
+            const taskCardsContainer = getById('task-cards-container');
+            const saveTaskButton = getById('save-task-button');
+            const deleteTaskButton = getById('delete-task-button');
+            const toastBanner = getById('toast-banner');
+            const searchInput = getById('search-input');
+            const filterButtons = document.querySelectorAll('.filter-btn');
+
+            let editingTaskId = null;
+            let activeFilter = 'all';
+            let searchQuery = '';
+            let allTasks = [];
+            let toastTimer = null;
+
+            const STATUS_META = {
+                'in-progress': {
+                    label: 'In progress',
+                    dotClass: 'bg-amber-500',
+                    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900',
+                    next: 'complete',
+                },
+                'complete': {
+                    label: 'Completed',
+                    dotClass: 'bg-emerald-500',
+                    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900',
+                    next: 'on-hold',
+                },
+                'on-hold': {
+                    label: 'On hold',
+                    dotClass: 'bg-rose-500',
+                    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900',
+                    next: 'in-progress',
+                },
+            };
+
+            themeToggleBtn.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            });
+
+            const flash = getById('flash-messages');
+            if (flash) {
+                setTimeout(() => { flash.style.display = 'none'; }, 5000);
+            }
+
+            function getCookie(name) {
+                if (!document.cookie) return null;
+                for (const raw of document.cookie.split(';')) {
+                    const cookie = raw.trim();
+                    if (cookie.startsWith(name + '=')) {
+                        return decodeURIComponent(cookie.slice(name.length + 1));
+                    }
+                }
+                return null;
+            }
+
+            function showToast(message, type = 'success') {
+                clearTimeout(toastTimer);
+                toastBanner.textContent = message;
+                toastBanner.className = 'mb-4 text-sm px-3 py-2 rounded-md border ' + (
+                    type === 'error'
+                        ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-900'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-900'
+                );
+                toastTimer = setTimeout(() => {
+                    toastBanner.classList.add('hidden');
+                }, 3000);
+            }
+
+            function openModal(task = null) {
+                if (task) {
+                    editingTaskId = task.id;
+                    modalTitle.textContent = 'Edit task';
+                    taskDescriptionInput.value = task.description;
+                    dueDateInput.value = task.due_date || '';
+                    taskStatusSelect.value = task.status;
+                    statusFieldGroup.classList.remove('hidden');
+                    deleteTaskButton.classList.remove('hidden');
+                } else {
+                    editingTaskId = null;
+                    modalTitle.textContent = 'New task';
+                    taskForm.reset();
+                    statusFieldGroup.classList.add('hidden');
+                    deleteTaskButton.classList.add('hidden');
+                }
+                taskModal.classList.remove('hidden');
+                taskDescriptionInput.focus();
+            }
+
+            function closeModal() {
+                taskModal.classList.add('hidden');
+                taskForm.reset();
+                editingTaskId = null;
+            }
+
+            addTaskButton.addEventListener('click', () => openModal(null));
+            cancelTaskButton.addEventListener('click', closeModal);
+            closeModalX.addEventListener('click', closeModal);
+            taskModal.addEventListener('click', (e) => {
+                if (e.target === taskModal) closeModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !taskModal.classList.contains('hidden')) {
+                    closeModal();
+                }
+            });
+
+            function updateFilterUI() {
+                const counts = {
+                    all: allTasks.length,
+                    'in-progress': allTasks.filter((t) => t.status === 'in-progress').length,
+                    'on-hold': allTasks.filter((t) => t.status === 'on-hold').length,
+                    complete: allTasks.filter((t) => t.status === 'complete').length,
+                };
+
+                filterButtons.forEach((btn) => {
+                    const status = btn.dataset.status;
+                    btn.querySelector('.count').textContent = counts[status] ?? 0;
+                    const isActive = status === activeFilter;
+                    btn.className = 'filter-btn px-3 py-1.5 text-sm font-medium rounded-md transition-colors ' + (
+                        isActive
+                            ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                    );
+                });
+            }
+
+            function isOverdue(task) {
+                if (!task.due_date || task.status === 'complete') return false;
+                const today = new Date().toISOString().slice(0, 10);
+                return task.due_date < today;
+            }
+
+            function createTaskCard(task) {
+                const meta = STATUS_META[task.status] || STATUS_META['in-progress'];
+                const card = document.createElement('article');
+                card.id = `task-${task.id}`;
+                card.className = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 flex flex-col justify-between gap-4';
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-2';
+
+                const statusBtn = document.createElement('button');
+                statusBtn.type = 'button';
+                statusBtn.className = `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border transition-colors hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-blue-500 ${meta.badgeClass}`;
+                statusBtn.setAttribute('aria-label', `Status: ${meta.label}. Click to advance.`);
+                statusBtn.title = 'Click to change status';
+
+                const dot = document.createElement('span');
+                dot.className = `w-1.5 h-1.5 rounded-full ${meta.dotClass}`;
+                const statusLabel = document.createElement('span');
+                statusLabel.textContent = meta.label;
+                statusBtn.append(dot, statusLabel);
+                statusBtn.addEventListener('click', () => updateTaskStatus(task.id, meta.next));
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-1';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500';
+                editBtn.setAttribute('aria-label', 'Edit task');
+                editBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>';
+                editBtn.addEventListener('click', () => openModal(task));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500';
+                delBtn.setAttribute('aria-label', 'Delete task');
+                delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>';
+                delBtn.addEventListener('click', () => deleteTask(task.id));
+
+                actions.append(editBtn, delBtn);
+                topRow.append(statusBtn, actions);
+
+                const body = document.createElement('p');
+                body.className = 'text-sm leading-relaxed break-words ' + (
+                    task.status === 'complete'
+                        ? 'text-slate-400 dark:text-slate-500 line-through'
+                        : 'text-slate-800 dark:text-slate-100 font-medium'
+                );
+                body.textContent = task.description;
+
+                const footer = document.createElement('div');
+                footer.className = 'flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400';
+
+                const dueSpan = document.createElement('span');
+                if (task.due_date) {
+                    dueSpan.textContent = `Due ${task.due_date}`;
+                    if (isOverdue(task)) {
+                        dueSpan.className = 'text-rose-600 dark:text-rose-400 font-medium';
+                    }
+                } else {
+                    dueSpan.textContent = 'No due date';
+                }
+
+                const doneSpan = document.createElement('span');
+                if (task.complete_date) {
+                    doneSpan.textContent = `Done ${task.complete_date}`;
+                }
+
+                footer.append(dueSpan, doneSpan);
+                card.append(topRow, body, footer);
+                return card;
+            }
+
+            function renderTasks() {
+                updateFilterUI();
+                const q = searchQuery.trim().toLowerCase();
+                const filtered = allTasks.filter((task) => {
+                    const matchesStatus = activeFilter === 'all' || task.status === activeFilter;
+                    const matchesQuery = !q || task.description.toLowerCase().includes(q);
+                    return matchesStatus && matchesQuery;
+                });
+
+                taskCardsContainer.innerHTML = '';
+
+                if (filtered.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'col-span-full border border-dashed border-slate-300 dark:border-slate-800 rounded-lg py-12 px-4 text-center';
+                    const title = document.createElement('p');
+                    title.className = 'text-sm font-medium text-slate-700 dark:text-slate-300';
+                    title.textContent = allTasks.length === 0 ? 'No tasks yet' : 'No matching tasks';
+                    const sub = document.createElement('p');
+                    sub.className = 'text-xs text-slate-500 dark:text-slate-400 mt-1';
+                    sub.textContent = allTasks.length === 0 ? 'Create your first task to get started.' : 'Try clearing your search or switching filters.';
+                    empty.append(title, sub);
+                    taskCardsContainer.appendChild(empty);
+                    return;
+                }
+
+                const fragment = document.createDocumentFragment();
+                for (const task of filtered) {
+                    fragment.appendChild(createTaskCard(task));
+                }
+                taskCardsContainer.appendChild(fragment);
+            }
+
+            async function apiFetch(url, options = {}) {
+                const headers = { ...(options.headers || {}) };
+                if (options.body && !headers['Content-Type']) {
+                    headers['Content-Type'] = 'application/json';
+                }
+                if (options.method && options.method !== 'GET') {
+                    headers['X-CSRFToken'] = getCookie('csrftoken');
+                }
+                const response = await fetch(url, { ...options, headers });
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = '{% url "login" %}';
+                    return null;
+                }
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.error || response.statusText || 'Request failed');
+                }
+                if (response.status === 204) return null;
+                return response.json();
+            }
+
+            async function fetchTasks() {
+                try {
+                    const data = await apiFetch('/api/tasks/');
+                    if (data) {
+                        allTasks = data;
+                        renderTasks();
+                    }
+                } catch (err) {
+                    showToast(err.message || 'Could not load tasks.', 'error');
+                }
+            }
+
+            async function updateTaskStatus(taskId, newStatus) {
+                try {
+                    const updated = await apiFetch(`/api/tasks/${taskId}/`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ status: newStatus }),
+                    });
+                    if (updated) {
+                        allTasks = allTasks.map((t) => (t.id === updated.id ? updated : t));
+                        renderTasks();
+                    }
+                } catch (err) {
+                    showToast(err.message || 'Failed to update status.', 'error');
+                }
+            }
+
+            async function deleteTask(taskId) {
+                try {
+                    await apiFetch(`/api/tasks/${taskId}/`, { method: 'DELETE' });
+                    allTasks = allTasks.filter((t) => t.id !== taskId);
+                    renderTasks();
+                    showToast('Task deleted.');
+                } catch (err) {
+                    showToast(err.message || 'Failed to delete task.', 'error');
+                }
+            }
+
+            taskForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const description = taskDescriptionInput.value.trim();
+                if (!description) {
+                    showToast('Description cannot be empty.', 'error');
+                    return;
+                }
+
+                saveTaskButton.disabled = true;
+                deleteTaskButton.disabled = true;
+
+                try {
+                    if (editingTaskId) {
+                        const updated = await apiFetch(`/api/tasks/${editingTaskId}/`, {
+                            method: 'PUT',
+                            body: JSON.stringify({
+                                description,
+                                due_date: dueDateInput.value || null,
+                                status: taskStatusSelect.value,
+                            }),
+                        });
+                        if (updated) {
+                            allTasks = allTasks.map((t) => (t.id === updated.id ? updated : t));
+                            renderTasks();
+                            closeModal();
+                            showToast('Task updated.');
+                        }
+                    } else {
+                        const created = await apiFetch('/api/tasks/', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                description,
+                                due_date: dueDateInput.value || null,
+                                status: 'in-progress',
+                            }),
+                        });
+                        if (created) {
+                            allTasks = [created, ...allTasks];
+                            renderTasks();
+                            closeModal();
+                            showToast('Task created.');
+                        }
+                    }
+                } catch (err) {
+                    showToast(err.message || 'Failed to save task.', 'error');
+                } finally {
+                    saveTaskButton.disabled = false;
+                    deleteTaskButton.disabled = false;
+                }
+            });
+
+            deleteTaskButton.addEventListener('click', async () => {
+                if (!editingTaskId) return;
+                const idToDelete = editingTaskId;
+                closeModal();
+                await deleteTask(idToDelete);
+            });
+
+            filterButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    activeFilter = btn.dataset.status;
+                    renderTasks();
+                });
+            });
+
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderTasks();
+            });
+
+            fetchTasks();
+        });
+    </script>
+</body>
+</html>
